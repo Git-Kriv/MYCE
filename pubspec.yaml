@@ -29,13 +29,24 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  flutter_bloc: ^8.0.0
+  http: ^1.2.2
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.2
   google_fonts: ^6.1.0
-
+  flutter_form_builder: ^9.2.1
+  defer_pointer: ^0.0.2
+  geocoding: ^3.0.0
+  google_maps_flutter: 2.6.1
+  win32: ^5.2.0
+  typed_data: ^1.3.0 
+  pin_code_fields: ^8.0.1
+  image_picker: ^1.1.2
+  file_picker: ^5.4.2
+  flutter_dotenv: ^5.2.1
+  
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -60,12 +71,21 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/images/myce_logo.png
+    - assets/images/engineer.png
     - assets/images/burger_icon.png
+    - assets/images/myce_back_icon.png
+    - assets/images/execution/villa.png
+    - assets/images/execution/apartment.png
+    - assets/images/execution/bungalow.png
+    - assets/images/execution/farmhouse.png
     - assets/images/homepage_folders/Execution.png
     - assets/images/homepage_folders/ProjectManagement.png
     - assets/images/homepage_folders/RealEstate.png
     - assets/images/homepage_folders/SwimmingPool.png
     - assets/images/homepage_folders/DesignAndArchitecture.png
+    - assets/images/chat_bubble.png
+    - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.
