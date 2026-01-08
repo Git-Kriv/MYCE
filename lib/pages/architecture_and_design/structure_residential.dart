@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kriv/pages/confirmation.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
+import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/maps.dart';
 import 'package:kriv/utilities/responsive.dart';
 import 'package:kriv/utilities/structure_design_bloc.dart';
@@ -30,10 +32,13 @@ class _StructureResidentialState extends State<StructureResidential> {
   final _locationFormKey = GlobalKey<FormState>();
   final _landSizeFormKey = GlobalKey<FormState>();
   final _requirementsFormKey = GlobalKey<FormState>();
-
+bool _isYesPressed = false;
+  bool _isNoPressed = false;
   String? _location1;
   String? _location2;
   String? _landSize;
+    String _selectedUnit = 'sq. ft.'; // Define this in your state
+  final List<String> _units = ['sq. ft.', 'gunta', 'acre'];
   String? _digitalSurvey;
   String? _requirements;
   String? _location;
@@ -52,17 +57,46 @@ class _StructureResidentialState extends State<StructureResidential> {
     if (_requirementsFormKey.currentState!.validate()) {
       _requirementsFormKey.currentState!.save();
     }
-      print("submitted");
+      
       final houseData = {
         'requirement_type': "Residential Apartment", 
         'location_line_1': _location1,
         'location_line_2' : _location2,
         "land_size": _landSize,
+        "land_size_unit": _selectedUnit,
         "digital_survey": _digitalSurvey,
         "requirements": _requirements,
         "location":_location
       };
-      print(houseData);
+         String? errorMessage;
+    for (var entry in houseData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+final landSizeValue = _landSize != null ? int.tryParse(_landSize!) : null;
+
+    if (landSizeValue == null || landSizeValue <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid positive number for land size'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
       _structureBloc.add(StructureSubmitEvent(houseData));
     
   }
@@ -74,18 +108,18 @@ class _StructureResidentialState extends State<StructureResidential> {
           create: (context) => _structureBloc,
           child: BlocConsumer<StructureBloc,StructureState>(
              listenWhen: (previous, current) {
-      print('HousePage: listenWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     buildWhen: (previous, current) {
-      print('HousePage: buildWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     listener: (context, state) {
-      print('HousePage: BlocConsumer listener received state: $state');
+      
 
       if (state is StructureSubmittedState) {
-        print('HousePage: House submission successful, navigating to next page');
+        
         // Show success message
         // ScaffoldMessenger.of(context).showSnackBar(
         //   const SnackBar(
@@ -102,13 +136,29 @@ class _StructureResidentialState extends State<StructureResidential> {
           ),
         );
       } else if (state is StructureErrorState) {
-        print('HousePage: Showing error snackbar');
-        ScaffoldMessenger.of(context).showSnackBar(
+        if(state.isSessionExpired){
+          ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(state.message),
             backgroundColor: Colors.red,
           ),
         );
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const Home(),
+              settings: RouteSettings(arguments: globals.accessToken)
+            ),
+            (route) => false, // This will remove all previous routes
+          );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+        }
       }
     },
             builder: (context, state){
@@ -145,7 +195,7 @@ class _StructureResidentialState extends State<StructureResidential> {
                                 _location = result;
                               });
                             }
-                            print(result);
+                            
               
                       },
                       child: Container(
@@ -153,7 +203,7 @@ class _StructureResidentialState extends State<StructureResidential> {
                               children: [
                                 Icon(
                                   Icons.location_on_outlined,
-                                  size: Responsive.height(2, context),
+                                  size: Responsive.height(3, context),
                                   color: const Color.fromRGBO(107, 67, 151, 1),
                                 ),
                                 Text(
@@ -162,7 +212,7 @@ class _StructureResidentialState extends State<StructureResidential> {
                                         : _location!,
                                     style: TextStyle(
                                         fontSize:
-                                            Responsive.height(1.5, context),
+                                            Responsive.height(2, context),
                                         color: Colors.black)),
                               ],
                             ),
@@ -242,26 +292,63 @@ class _StructureResidentialState extends State<StructureResidential> {
                       height: Responsive.height(1, context),
                     ),
                     Container(
-                        padding: EdgeInsets.only(left: Responsive.width(2, context)),
-                        height: Responsive.height(5, context),
-                        alignment: Alignment.topLeft,
-                        decoration: BoxDecoration(
-                            border:
-                                Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Form(
-                          key: _landSizeFormKey,
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                                contentPadding: EdgeInsets.only(
-                                    left: Responsive.width(1, context),
-                                    bottom: Responsive.height(1.2, context)),
-                                border: InputBorder.none),
-                                onChanged: (value) {
-                                  _landSize = value;
-                                },
-                          ),
-                        )),
+                      child: Row(
+                        children: [
+                          Container(
+                              padding: EdgeInsets.only(left: Responsive.width(2, context)),
+                              height: Responsive.height(5, context),
+                              width: Responsive.width(66, context),
+                              alignment: Alignment.topLeft,
+                              decoration: BoxDecoration(
+                                  border:
+                                      Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                                  borderRadius: BorderRadius.circular(6)),
+                              child: Form(
+                                key: _landSizeFormKey,
+                                child: TextFormField(
+                                  decoration: InputDecoration(
+                                      contentPadding: EdgeInsets.only(
+                                          left: Responsive.width(1, context),
+                                          bottom: Responsive.height(1.2, context)),
+                                      border: InputBorder.none),
+                                      onChanged: (value) {
+                                        _landSize = value;
+                                      },
+                                ),
+                              )),
+                              SizedBox(width: Responsive.width(2, context)),
+
+    // Unit dropdown
+                              Container(
+                                height: Responsive.height(5, context),
+                                width: Responsive.width(25, context),
+                                padding: EdgeInsets.symmetric(horizontal: Responsive.width(3, context)),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                                  borderRadius: BorderRadius.circular(6),
+                                  // color: Colors.white,
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedUnit,
+                                    isExpanded: true,
+                                    items: _units.map((String unit) {
+                                      return DropdownMenuItem<String>(
+                                        value: unit,
+                                        child: Text(unit),
+                                      );
+                                    }).toList(),
+                                    onChanged: (String? newValue) {
+                                      setState(() {
+                                        _selectedUnit = newValue!;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
                     SizedBox(
                       height: Responsive.height(2.2, context),
                     ),
@@ -282,7 +369,11 @@ class _StructureResidentialState extends State<StructureResidential> {
                           width: Responsive.width(45, context),
                           child: OutlinedButton(
                             onPressed: () {
-                              _digitalSurvey = "true";
+                              setState(() {
+                _digitalSurvey = "true";
+                _isYesPressed = true;
+                _isNoPressed = false;
+              });
                             },
                             child: Center(
                               child: Text('Yes',
@@ -290,19 +381,23 @@ class _StructureResidentialState extends State<StructureResidential> {
                                       fontSize: Responsive.height(2.5, context))),
                             ),
                             style: ButtonStyle(
-                              side: MaterialStateProperty.resolveWith<BorderSide>(
+                              backgroundColor: MaterialStateProperty.resolveWith<Color>(
                                   (Set<MaterialState> states) {
-                                if (states.contains(MaterialState.pressed)) {
-                                  return const BorderSide(
-                                      color: Colors
-                                          .purple); // Border color when button is pressed
+                                if (_isYesPressed ) {
+                                  return Colors.purple; // Border color when button is pressed
                                 }
-                                return const BorderSide(
-                                    color: Color.fromRGBO(105, 105, 105,
-                                        1)); // Transparent border when button is not pressed
+                                return Colors.white; // Transparent border when button is not pressed
                               }),
+                              
                               shape: MaterialStateProperty.all(RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15))),
+                                  foregroundColor: MaterialStateProperty.resolveWith<Color>(
+                  (Set<MaterialState> states) {
+                if (_isYesPressed) {
+                  return Colors.white; // Text color when button is pressed
+                }
+                return Color(0xFF6B4397); // Text color when button is not pressed
+              }),
                             ),
                           ),
                         ),
@@ -314,7 +409,11 @@ class _StructureResidentialState extends State<StructureResidential> {
                           width: Responsive.width(45, context),
                           child: OutlinedButton(
                             onPressed: () {
-                              _digitalSurvey = "false";
+                             setState(() {
+                _digitalSurvey = "false";
+                _isYesPressed = false;
+                _isNoPressed = true;
+              });
                             },
                             child: Center(
                               child: Text('No',
@@ -322,19 +421,22 @@ class _StructureResidentialState extends State<StructureResidential> {
                                       fontSize: Responsive.height(2.5, context))),
                             ),
                             style: ButtonStyle(
-                              side: MaterialStateProperty.resolveWith<BorderSide>(
+                              backgroundColor: MaterialStateProperty.resolveWith<Color>(
                                   (Set<MaterialState> states) {
-                                if (states.contains(MaterialState.pressed)) {
-                                  return const BorderSide(
-                                      color: Colors
-                                          .purple); // Border color when button is pressed
+                                 if (_isNoPressed) {
+                                  return Colors.purple; // Border color when button is pressed
                                 }
-                                return const BorderSide(
-                                    color: Color.fromRGBO(105, 105, 105,
-                                        1)); // Transparent border when button is not pressed
+                                return Colors.white; // Transparent border when button is not pressed
                               }),
                               shape: MaterialStateProperty.all(RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15))),
+                                   foregroundColor: MaterialStateProperty.resolveWith<Color>(
+                  (Set<MaterialState> states) {
+                if (_isNoPressed) {
+                  return Colors.white; // Text color when button is pressed
+                }
+                return Color(0xFF6B4397); // Text color when button is not pressed
+              }),
                             ),
                           ),
                         ),

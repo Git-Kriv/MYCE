@@ -14,6 +14,8 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _phoneController = TextEditingController();
+  bool _isButtonEnabled = true;
+  Map<String, String?> input_data = {'email': null, 'phone_number': null};  
   late final AuthBloc _authBloc;
   
   // String? _phoneNumber;
@@ -37,7 +39,10 @@ class _LoginPageState extends State<LoginPage> {
     }
     return false;
   }
-  
+  bool isValidInput(String? input) {
+    if (input == null || input.isEmpty) return false;
+    return isEmail(input) || isPhoneNumber(input);
+  }
   void _submitInput(){
 
   }
@@ -55,29 +60,34 @@ class _LoginPageState extends State<LoginPage> {
   }
   @override
   Widget build(BuildContext context) {
-    Map<String, String?> input_data = {'email': null, 'phone_number': null};  
+    
     return Scaffold(
       body: BlocProvider.value(
         value: _authBloc,
         child: BlocConsumer<AuthBloc, AuthState>(
           listenWhen: (previous, current) {
-            print('LoginPage: listenWhen called - Previous: $previous, Current: $current');
+            
             return true; // You can add conditions here if needed
           },
           buildWhen: (previous, current) {
-            print('LoginPage: buildWhen called - Previous: $previous, Current: $current');
+            
             return true; // You can add conditions here if needed
           },
            listener: (context, state) {
-            print('LoginPage: BlocConsumer listener received state: $state');
+            
             if (state is AuthSuccess) {
-              print('LoginPage: Navigating to Verification page');
+              
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) =>  Verification(input:input_data)),
-              );
+              ).then((_) {
+                // This code runs when returning from the Verification page
+                setState(() {
+                  _isButtonEnabled = true; // Re-enable the button
+                });
+              });
             } else if (state is AuthError) {
-              print('LoginPage: Showing error snackbar');
+              _isButtonEnabled = true;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(state.message)),
               );
@@ -170,18 +180,19 @@ class _LoginPageState extends State<LoginPage> {
                           border: InputBorder.none,
                         ),
                         onChanged: (value) {
-                    print('hey2');
+                    
                     final input = value;
-                    print(input);
+                    
                     if (isEmail(input)) {
-                      print('emailyes');
-                      print("Sending as email: $input");
+                      
+                      
                       input_data['email'] = input;
                     } else if (isPhoneNumber(input)) {
-                      print('yo');
-                      print("Sending as phone number: $input");
+                      
+                      
                       input_data['phone_number'] = input;
                     }else{
+                    
                       input_data['phone_number'] = null;
                       input_data['email'] = null;
                     }
@@ -204,32 +215,30 @@ class _LoginPageState extends State<LoginPage> {
                     width: Responsive.width(95, context),
                     height: Responsive.height(6.5, context),
                     child: FilledButton(
-                      onPressed: () {
-                      
-                  // if (_formKey.currentState!.validate()) {
-                  //   final input = _phoneController.text.trim();
-                  //   print(input);
-                  //   if (isEmail(input)) {
-                  //     print("Sending as email: $input");
-                  //     input_data['email'] = input;
-                  //   } else if (isPhoneNumber(input)) {
-                  //     print('yo');
-                  //     print("Sending as phone number: $input");
-                  //     input_data['phone_number'] = input;
-                  //   }
-                  // }
-                  context.read<AuthBloc>().add(VerifyPhoneEvent(input_data));
-                
-                        // if (_formKey.currentState?.validate() ?? false) {
-                          
-                        //   final email = (_phoneController.text);
-                        //   // _phoneNumber = BigInt.parse(_phoneController.text);
+                      onPressed: _isButtonEnabled
+                          ? () {
+                              if (_formKey.currentState?.validate() ?? false) {
+                                if (isValidInput(_phoneController.text)) {
+                                  setState(() {
+                                    _isButtonEnabled =
+                                        false; // Disable the button
+                                  });
 
-                        //   // print(phoneNumber); // Debug print
-                        //   context.read<AuthBloc>().add(VerifyPhoneEvent(email));
-            
-                        // }
-                      },
+                                  context
+                                      .read<AuthBloc>()
+                                      .add(VerifyPhoneEvent(input_data));
+                                }else{
+                                    ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Enter valid email or phone"),
+            backgroundColor: Colors.red,
+          ),
+        );
+                                }
+                              
+                              }
+                            }
+                          : null, // Disable the button,
                       child: Text(
                         'Get otp',
                         style:
@@ -237,7 +246,9 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       style: ButtonStyle(
                         backgroundColor: MaterialStateProperty.all(
-                          const Color.fromRGBO(107, 67, 151, 1),
+                          _isButtonEnabled
+                              ? const Color.fromRGBO(107, 67, 151, 1)
+                              : Colors.grey, // Change color when disabled
                         ),
                         shape: MaterialStateProperty.all(
                           RoundedRectangleBorder(

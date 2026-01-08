@@ -1,13 +1,17 @@
+import 'dart:io';
+
 import 'package:bloc/bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+import 'package:kriv/utilities/global.dart';
+
 
 abstract class UpdateEvent {}
 
 class SubmitUpdateEvent extends UpdateEvent {
-  final Map<String, String?> userProfile;
+  final Map<String, Object?> userProfile;
   SubmitUpdateEvent(this.userProfile);
 }
 
@@ -26,8 +30,8 @@ class UpdateSuccess extends UpdateState {
 
 class UpdateFailure extends UpdateState {
   final String error;
-
-  UpdateFailure({required this.error});
+  final bool isSessionExpired;
+  UpdateFailure(this.error,{this.isSessionExpired=false});
 }
 
 
@@ -43,26 +47,64 @@ class UpdateBloc extends Bloc<UpdateEvent, UpdateState> {
     Emitter<UpdateState> emit,
   ) async {
     emit(UpdateLoading());
-
+  print(authToken);
     try {
-      print(event.userProfile);
-      String token = (authToken ?? "");
-      final response = await http.put(
-        Uri.parse(dotenv.env['SERVER_URL']!+'api/auth/user_profile/'),
-        headers: {'Content-Type': 'application/json','Authorization':token},
-        body: json.encode(event.userProfile),
+      var request = http.MultipartRequest(
+        'PUT', 
+        Uri.parse(dotenv.env['SERVER_URL']!+'api/auth/user_profile/')
       );
+
+      // Add authorization header
+      request.headers['Authorization'] = authToken!;
+
+      // Separate file and non-file fields
+      File? imageFile;
+      Map<String, String> stringFields = {};
+
+      event.userProfile.forEach((key, value) {
+        if (value is File) {
+          imageFile = value;
+          if(imageFile!=null){
+            globals.setProfileImage(imageFile);
+          }
+          
+        } else {
+          stringFields[key] = value.toString();
+        }
+      });
+
+      // Add string fields
+      request.fields.addAll(stringFields);
+
+      // Add image file if exists
+      if (imageFile != null) {
+        request.files.add(await http.MultipartFile.fromPath(
+          'profile_picture', // Adjust to match backend expected field name
+          imageFile!.path
+        ));
+      }
+
+      // Send the request
+      var streamedResponse = await request.send();
+      var response = await http.Response.fromStream(streamedResponse);
       print(response.body);
+      
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final userProfile = data['user_profile'] as Map<String, dynamic>?;
-        print("hi : $userProfile");
+        
         emit(UpdateSuccess(userProfile!));
       } else {
-        emit(UpdateFailure(error: 'Failed to sign up'));
+         globals.accessToken = '';
+        await globals.clearSharedPreferences();
+        emit(UpdateFailure(
+          'Session expired: Kindly login again',
+           isSessionExpired: true
+        ));
       }
     } catch (e) {
-      emit(UpdateFailure(error: e.toString()));
+      globals.setProfileImage(null);
+      emit(UpdateFailure("error: "+ e.toString()));
     }
   }
 }

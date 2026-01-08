@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kriv/pages/login/login.dart';
 import 'package:kriv/pages/real_estate/sell_commercial.dart';
 import 'package:kriv/pages/real_estate/sell_land.dart';
 import 'package:kriv/pages/real_estate/sell_residential.dart';
@@ -36,7 +37,7 @@ class  SellState extends State <Sell> {
   
   @override
   Widget build(BuildContext context) {
-    print('this $authToken');
+    
     return   Scaffold(
       body: SafeArea(
         child: Column(
@@ -51,6 +52,10 @@ class  SellState extends State <Sell> {
                     GestureDetector(
                       onTap: () {
                         if (globals.accessToken=='') {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                           return;
                         }else{
                           Navigator.push(
@@ -68,11 +73,15 @@ class  SellState extends State <Sell> {
                       child: const ImageCard(
                         title: 'Land',
                         description: 'A person or entity purchases a piece of land, usually for development, investment, or personal use.',
-                        imagePath: 'assets/images/execution/villa.png',)
+                        imagePath: 'assets/images/execution/land.png',)
                         
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken=='') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                           return;
                         }else{
                           Navigator.push(
@@ -89,11 +98,15 @@ class  SellState extends State <Sell> {
                       child: const ImageCard(
                         title: 'Residential',
                         description: 'A person or entity purchases a residential property for personal use or investment.',
-                        imagePath: 'assets/images/execution/bungalow.png',)
+                        imagePath: 'assets/images/execution/residential.png',)
                         
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken=='') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                           return;
                         }else{
                           Navigator.push(
@@ -110,7 +123,7 @@ class  SellState extends State <Sell> {
                       child: const ImageCard(
                         title: 'Commercial',
                         description: 'A business or investor purchases property for the purpose of generating income or conducting business activities.',
-                        imagePath: 'assets/images/execution/farmhouse.png',)
+                        imagePath: 'assets/images/execution/commercial.png',)
                         
                     ),
                     

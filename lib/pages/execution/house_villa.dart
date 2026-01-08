@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kriv/pages/confirmation.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
 import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/maps.dart';
@@ -34,12 +35,13 @@ class _HouseVillaState extends State<HouseVilla> {
  // Provide your auth token here
   final _formKey = GlobalKey<FormState>();
   final _locationFormKey = GlobalKey<FormState>();
-  final _planDetailsFormKey = GlobalKey<FormState>();
+  // final _planDetailsFormKey = GlobalKey<FormState>();
   final _floorPlanFormKey = GlobalKey<FormState>();
-
+bool _isYesPressed = false;
+  bool _isNoPressed = false;
   String? _location1;
   String? _location2;
-  String? _planDetails;
+  // String? _planDetails;
   String? _digitalSurvey;
   File? _selectedFile;
   String? _floorPlan;
@@ -54,6 +56,9 @@ class _HouseVillaState extends State<HouseVilla> {
         _floorPlan = result['fileName'];
       });
     } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Please select file under 20MB")),
+      );
       setState(() {
         _selectedFile = null;
         _floorPlan = null;
@@ -69,43 +74,62 @@ class _HouseVillaState extends State<HouseVilla> {
     if (_locationFormKey.currentState!.validate()) {
       _locationFormKey.currentState!.save();
     }
-    if (_planDetailsFormKey.currentState!.validate()) {
-      _planDetailsFormKey.currentState!.save();
-    }
+    // if (_planDetailsFormKey.currentState!.validate()) {
+    //   _planDetailsFormKey.currentState!.save();
+    // }
 
-      print("submitted");
+      
       final houseData = {
         'type': "villa", 
         'location_line_1': _location1,
         'location_line_2' : _location2,
-        "plan_details": _planDetails,
+        // "plan_details": _planDetails,
         "digital_survey": _digitalSurvey,
         "floor_plan": _selectedFile,
         "location":_location
       };
+      String? errorMessage;
+    for (var entry in houseData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
       _houseBloc.add(HouseSubmitEvent(houseData));
     
   }
   @override
   Widget build(BuildContext context) {
-    print("hi");
+    
     return Scaffold(
       body: BlocProvider(
         create: (context) => _houseBloc,
           child: BlocConsumer<HouseBloc,HouseState>(
             listenWhen: (previous, current) {
-      print('HousePage: listenWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     buildWhen: (previous, current) {
-      print('HousePage: buildWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     listener: (context, state) {
-      print('HousePage: BlocConsumer listener received state: $state');
+      
 
       if (state is HouseSubmittedState) {
-        print('HousePage: House submission successful, navigating to next page');
+        
         // Show success message
         // ScaffoldMessenger.of(context).showSnackBar(
         //   const SnackBar(
@@ -122,13 +146,30 @@ class _HouseVillaState extends State<HouseVilla> {
           ),
         );
       } else if (state is HouseErrorState) {
-        print('HousePage: Showing error snackbar');
-        ScaffoldMessenger.of(context).showSnackBar(
+        if(state.isSessionExpired){
+          ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(state.message),
             backgroundColor: Colors.red,
           ),
         );
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const Home(),
+              settings: RouteSettings(arguments: globals.accessToken)
+            ),
+            (route) => false, // This will remove all previous routes
+          );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+        }
+        
       }
     },
             builder: (context,state){
@@ -166,7 +207,7 @@ class _HouseVillaState extends State<HouseVilla> {
                                 _location = result;
                               });
                             }
-                            print(result);
+                            
               
                       },
                       child: Container(
@@ -174,7 +215,7 @@ class _HouseVillaState extends State<HouseVilla> {
                               children: [
                                 Icon(
                                   Icons.location_on_outlined,
-                                  size: Responsive.height(2, context),
+                                  size: Responsive.height(3, context),
                                   color: const Color.fromRGBO(107, 67, 151, 1),
                                 ),
                                 Text(
@@ -183,7 +224,7 @@ class _HouseVillaState extends State<HouseVilla> {
                                         : _location!,
                                     style: TextStyle(
                                         fontSize:
-                                            Responsive.height(1.5, context),
+                                            Responsive.height(2, context),
                                         color: Colors.black)),
                               ],
                             ),
@@ -252,40 +293,43 @@ class _HouseVillaState extends State<HouseVilla> {
                     SizedBox(
                       height: Responsive.height(2.2, context),
                     ),
-                    Text(
-                      'Plan Details',
-                      style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w600,
-                          fontSize: Responsive.height(2.5, context)),
-                    ),
-                    SizedBox(
-                      height: Responsive.height(1, context),
-                    ),
-                    Container(
-                        padding: EdgeInsets.only(left: Responsive.width(2, context)),
-                        height: Responsive.height(5, context),
-                        alignment: Alignment.topLeft,
-                        decoration: BoxDecoration(
-                            border:
-                                Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Form(
-                          key: _planDetailsFormKey,
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                                contentPadding: EdgeInsets.only(
-                                    left: Responsive.width(1, context),
-                                    bottom: Responsive.height(1.2, context)),
-                                border: InputBorder.none),
-                                onSaved: (value) {
-                                  _planDetails = value;
-                                }
-                          ),
-                        )),
-                    SizedBox(
-                      height: Responsive.height(2.2, context),
-                    ),
+                    // Text(
+                    //   'Plan Details',
+                    //   style: TextStyle(
+                    //       fontFamily: 'Poppins',
+                    //       fontWeight: FontWeight.w600,
+                    //       fontSize: Responsive.height(2.5, context)),
+                    // ),
+                    // SizedBox(
+                    //   height: Responsive.height(1, context),
+                    // ),
+                    // Container(
+                    //     padding: EdgeInsets.only(left: Responsive.width(2, context)),
+                    //     height: Responsive.height(10, context),
+                    //     alignment: Alignment.topLeft,
+                    //     decoration: BoxDecoration(
+                    //         border:
+                    //             Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                    //         borderRadius: BorderRadius.circular(6)),
+                    //     child: Form(
+                    //       key: _planDetailsFormKey,
+                    //       child: TextFormField(
+                    //         decoration: InputDecoration(
+                    //             contentPadding: EdgeInsets.only(
+                    //                 left: Responsive.width(1, context),
+                    //                 bottom: Responsive.height(1.2, context)),
+                    //             border: InputBorder.none),
+                    //             onSaved: (value) {
+                    //               _planDetails = value;
+                    //             },
+                    //             maxLines: null,
+                    //             keyboardType: TextInputType.multiline,
+
+                    //       ),
+                    //     )),
+                    // SizedBox(
+                    //   height: Responsive.height(2.2, context),
+                    // ),
                     Text(
                       'Digital Survey',
                       style: TextStyle(
@@ -303,7 +347,11 @@ class _HouseVillaState extends State<HouseVilla> {
                           width: Responsive.width(45, context),
                           child: OutlinedButton(
                             onPressed: () {
-                              _digitalSurvey = "True";
+                              setState(() {
+                _digitalSurvey = "true";
+                _isYesPressed = true;
+                _isNoPressed = false;
+              });
                             },
                             child: Center(
                               child: Text('Yes',
@@ -311,19 +359,23 @@ class _HouseVillaState extends State<HouseVilla> {
                                       fontSize: Responsive.height(2.5, context))),
                             ),
                             style: ButtonStyle(
-                              side: MaterialStateProperty.resolveWith<BorderSide>(
+                              backgroundColor: MaterialStateProperty.resolveWith<Color>(
                                   (Set<MaterialState> states) {
-                                if (states.contains(MaterialState.pressed)) {
-                                  return const BorderSide(
-                                      color: Colors
-                                          .purple); // Border color when button is pressed
+                                if (_isYesPressed ) {
+                                  return Colors.purple; // Border color when button is pressed
                                 }
-                                return const BorderSide(
-                                    color: Color.fromRGBO(105, 105, 105,
-                                        1)); // Transparent border when button is not pressed
+                                return Colors.white; // Transparent border when button is not pressed
                               }),
+                              
                               shape: MaterialStateProperty.all(RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15))),
+                                  foregroundColor: MaterialStateProperty.resolveWith<Color>(
+                  (Set<MaterialState> states) {
+                if (_isYesPressed) {
+                  return Colors.white; // Text color when button is pressed
+                }
+                return Color(0xFF6B4397); // Text color when button is not pressed
+              }),
                             ),
                           ),
                         ),
@@ -335,7 +387,11 @@ class _HouseVillaState extends State<HouseVilla> {
                           width: Responsive.width(45, context),
                           child: OutlinedButton(
                             onPressed: () {
-                              _digitalSurvey = "False";
+                             setState(() {
+                _digitalSurvey = "false";
+                _isYesPressed = false;
+                _isNoPressed = true;
+              });
                             },
                             child: Center(
                               child: Text('No',
@@ -343,19 +399,22 @@ class _HouseVillaState extends State<HouseVilla> {
                                       fontSize: Responsive.height(2.5, context))),
                             ),
                             style: ButtonStyle(
-                              side: MaterialStateProperty.resolveWith<BorderSide>(
+                              backgroundColor: MaterialStateProperty.resolveWith<Color>(
                                   (Set<MaterialState> states) {
-                                if (states.contains(MaterialState.pressed)) {
-                                  return const BorderSide(
-                                      color: Colors
-                                          .purple); // Border color when button is pressed
+                                 if (_isNoPressed) {
+                                  return Colors.purple; // Border color when button is pressed
                                 }
-                                return const BorderSide(
-                                    color: Color.fromRGBO(105, 105, 105,
-                                        1)); // Transparent border when button is not pressed
+                                return Colors.white; // Transparent border when button is not pressed
                               }),
                               shape: MaterialStateProperty.all(RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15))),
+                                   foregroundColor: MaterialStateProperty.resolveWith<Color>(
+                  (Set<MaterialState> states) {
+                if (_isNoPressed) {
+                  return Colors.white; // Text color when button is pressed
+                }
+                return Color(0xFF6B4397); // Text color when button is not pressed
+              }),
                             ),
                           ),
                         ),

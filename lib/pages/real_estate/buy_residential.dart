@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kriv/pages/confirmation.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
 import 'package:kriv/utilities/buy_bloc.dart';
+import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/maps.dart';
 import 'package:kriv/utilities/responsive.dart';
 import 'package:kriv/widgets/myce_backbutton.dart';
@@ -35,7 +37,9 @@ class _BuyResidentialState extends State<BuyResidential> {
   String? _location1;
   String? _location2;
   String? _size;
-  String? _budget;
+  String? _budget = '50';
+  String _selectedUnit = 'sq. ft.'; // Define this in your state
+  final List<String> _units = ['sq. ft.', 'gunta', 'acre'];
   String? _location;
 
   void _submitForm() {
@@ -52,17 +56,58 @@ class _BuyResidentialState extends State<BuyResidential> {
       _budgetFormKey.currentState!.save();
     }
  
-      print("submitted");
+      
       final houseData = {
         //FIX ME : check once backend writes property_type
         'property_type': "Residential", 
         'location_line_1': _location1,
         'location_line_2' : _location2,
         "land_size": _size,
+        "land_size_unit": _selectedUnit,
         "budget": _budget,
         "location":_location
       };
-      print(houseData);
+         String? errorMessage;
+    for (var entry in houseData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+    final landSizeValue = _size != null ? int.tryParse(_size!) : null;
+
+    if (landSizeValue == null || landSizeValue <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid positive number for size'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    final budget = _budget != null ? int.tryParse(_budget!) : null;
+
+    if (budget == null || budget <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid positive number for budget'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
       _buyBloc.add(BuySubmitEvent(houseData));
     
   }
@@ -73,18 +118,18 @@ class _BuyResidentialState extends State<BuyResidential> {
           create: (context) => _buyBloc,
           child: BlocConsumer<BuyBloc,BuyState>(
  listenWhen: (previous, current) {
-      print('HousePage: listenWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     buildWhen: (previous, current) {
-      print('HousePage: buildWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     listener: (context, state) {
-      print('HousePage: BlocConsumer listener received state: $state');
+      
 
       if (state is BuySubmittedState) {
-        print('HousePage: House submission successful, navigating to next page');
+        
         // Show success message
         // ScaffoldMessenger.of(context).showSnackBar(
         //   const SnackBar(
@@ -101,13 +146,30 @@ class _BuyResidentialState extends State<BuyResidential> {
           ),
         );
       } else if (state is BuyErrorState) {
-        print('HousePage: Showing error snackbar');
-        ScaffoldMessenger.of(context).showSnackBar(
+        
+        if(state.isSessionExpired){
+          ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(state.message),
             backgroundColor: Colors.red,
           ),
         );
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const Home(),
+              settings: RouteSettings(arguments: globals.accessToken)
+            ),
+            (route) => false, // This will remove all previous routes
+          );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+        }
       }
     },
             builder: (context,state){
@@ -144,7 +206,7 @@ class _BuyResidentialState extends State<BuyResidential> {
                                 _location = result;
                               });
                             }
-                            print(result);
+                            
               
                       },
                       child: Container(
@@ -152,7 +214,7 @@ class _BuyResidentialState extends State<BuyResidential> {
                               children: [
                                 Icon(
                                   Icons.location_on_outlined,
-                                  size: Responsive.height(2, context),
+                                  size: Responsive.height(3, context),
                                   color: const Color.fromRGBO(107, 67, 151, 1),
                                 ),
                                 Text(
@@ -161,7 +223,7 @@ class _BuyResidentialState extends State<BuyResidential> {
                                         : _location!,
                                     style: TextStyle(
                                         fontSize:
-                                            Responsive.height(1.5, context),
+                                            Responsive.height(2, context),
                                         color: Colors.black)),
                               ],
                             ),
@@ -241,26 +303,63 @@ class _BuyResidentialState extends State<BuyResidential> {
                       height: Responsive.height(1, context),
                     ),
                     Container(
-                        padding: EdgeInsets.only(left: Responsive.width(2, context)),
-                        height: Responsive.height(5, context),
-                        alignment: Alignment.topLeft,
-                        decoration: BoxDecoration(
-                            border:
-                                Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Form(
-                          key: _sizeFormKey,
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                                contentPadding: EdgeInsets.only(
-                                    left: Responsive.width(1, context),
-                                    bottom: Responsive.height(1.2, context)),
-                                border: InputBorder.none),
-                                onChanged: (value) {
-                                  _size = value;
-                                },
-                          ),
-                        )),
+                      child: Row(
+                        children: [
+                          Container(
+                              padding: EdgeInsets.only(left: Responsive.width(2, context)),
+                              height: Responsive.height(5, context),
+                              width: Responsive.width(66, context),
+                              alignment: Alignment.topLeft,
+                              decoration: BoxDecoration(
+                                  border:
+                                      Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                                  borderRadius: BorderRadius.circular(6)),
+                              child: Form(
+                                key: _sizeFormKey,
+                                child: TextFormField(
+                                  decoration: InputDecoration(
+                                      contentPadding: EdgeInsets.only(
+                                          left: Responsive.width(1, context),
+                                          bottom: Responsive.height(1.2, context)),
+                                      border: InputBorder.none),
+                                      onChanged: (value) {
+                                        _size = value;
+                                      },
+                                ),
+                              )),
+                              SizedBox(width: Responsive.width(2, context)),
+
+    // Unit dropdown
+                              Container(
+                                height: Responsive.height(5, context),
+                                width: Responsive.width(25, context),
+                                padding: EdgeInsets.symmetric(horizontal: Responsive.width(3, context)),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                                  borderRadius: BorderRadius.circular(6),
+                                  // color: Colors.white,
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedUnit,
+                                    isExpanded: true,
+                                    items: _units.map((String unit) {
+                                      return DropdownMenuItem<String>(
+                                        value: unit,
+                                        child: Text(unit),
+                                      );
+                                    }).toList(),
+                                    onChanged: (String? newValue) {
+                                      setState(() {
+                                        _selectedUnit = newValue!;
+                                      });
+                                    },
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
                     SizedBox(
                       height: Responsive.height(2.2, context),
                     ),
@@ -274,27 +373,52 @@ class _BuyResidentialState extends State<BuyResidential> {
                     SizedBox(
                       height: Responsive.height(1, context),
                     ),
-                    Container(
-                        padding: EdgeInsets.only(left: Responsive.width(2, context)),
-                        height: Responsive.height(5, context),
-                        alignment: Alignment.topLeft,
-                        decoration: BoxDecoration(
-                            border:
-                                Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Form(
-                          key: _budgetFormKey,
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                                contentPadding: EdgeInsets.only(
-                                    left: Responsive.width(1, context),
-                                    bottom: Responsive.height(1.2, context)),
-                                border: InputBorder.none),
-                                onChanged: (value) {
-                                  _budget = value;
-                                },
+                   Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('30 L', style: TextStyle(fontSize: 14)),
+                              Text(
+                                '${_budget} L',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: Colors.purple,
+                                ),
+                              ),
+                              Text('1 cr', style: TextStyle(fontSize: 14)),
+                            ],
                           ),
-                        )),
+                        ),
+
+                        // Slider
+                        Slider(
+                          value: double.tryParse(_budget!) ?? 50.0, // Start from 50
+                          min: 30,
+                          max: 100,
+                          divisions: 70,
+                          activeColor: Colors.purple,
+                          inactiveColor: Colors.grey[400],
+                          onChanged: (value) {
+                            setState(() {
+                              _budget = value.round().toString();
+                            });
+                          },
+                        ),
+                        Center(
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Colors.grey),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Rs. $_budget L',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
                     SizedBox(
                       height: Responsive.height(2.2, context),
                     ),

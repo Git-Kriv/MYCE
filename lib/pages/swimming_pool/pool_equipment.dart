@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kriv/pages/confirmation.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
+import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/responsive.dart';
 import 'package:kriv/utilities/swimming_bloc.dart';
 import 'package:kriv/widgets/myce_backbutton.dart';
@@ -18,6 +21,8 @@ class PoolEquipment extends StatefulWidget {
 class _PoolEquipmentState extends State<PoolEquipment> {
   String auth_token="";
   late SwimmingBloc _swimmingBloc;
+  final FocusNode _locationFocus = FocusNode();
+  final FocusNode _sizeFocus = FocusNode();
   @override
   void initState() {
     super.initState();
@@ -25,6 +30,13 @@ class _PoolEquipmentState extends State<PoolEquipment> {
     final swimmingBloc = BlocProvider.of<SwimmingBloc>(context);
     auth_token = swimmingBloc.authToken;
     _swimmingBloc = SwimmingBloc(auth_token);
+  }
+  @override
+  void dispose() {
+    // Dispose focus nodes
+    _locationFocus.dispose();
+    _sizeFocus.dispose();
+    super.dispose();
   }
 
   final _equipmentFormKey = GlobalKey<FormState>();
@@ -36,12 +48,30 @@ class _PoolEquipmentState extends State<PoolEquipment> {
       _equipmentFormKey.currentState!.save();
     }
 
-      print("submitted");
+      
       final houseData = {
         'type': "equipment", 
         'equipment_list':_equipmentList
       };
-      print(houseData);
+         String? errorMessage;
+    for (var entry in houseData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
       _swimmingBloc.add(SwimmingSubmitEvent(houseData));
     
   }
@@ -52,18 +82,18 @@ class _PoolEquipmentState extends State<PoolEquipment> {
           create: (context) => _swimmingBloc,
           child: BlocConsumer<SwimmingBloc,SwimmingState>(
  listenWhen: (previous, current) {
-      print('HousePage: listenWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     buildWhen: (previous, current) {
-      print('HousePage: buildWhen called - Previous: $previous, Current: $current');
+      
       return true; // You can add specific conditions here if needed
     },
     listener: (context, state) {
-      print('HousePage: BlocConsumer listener received state: $state');
+      
 
       if (state is SwimmingSubmittedState) {
-        print('HousePage: House submission successful, navigating to next page');
+        
         // Show success message
         // ScaffoldMessenger.of(context).showSnackBar(
         //   const SnackBar(
@@ -80,13 +110,30 @@ class _PoolEquipmentState extends State<PoolEquipment> {
           ),
         );
       } else if (state is SwimmingErrorState) {
-        print('HousePage: Showing error snackbar');
-        ScaffoldMessenger.of(context).showSnackBar(
+        
+        if(state.isSessionExpired){
+          ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(state.message),
             backgroundColor: Colors.red,
           ),
         );
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const Home(),
+              settings: RouteSettings(arguments: globals.accessToken)
+            ),
+            (route) => false, // This will remove all previous routes
+          );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+        }
       }
     },
             builder: (context,state){
@@ -114,27 +161,33 @@ class _PoolEquipmentState extends State<PoolEquipment> {
                     SizedBox(
                       height: Responsive.height(1, context),
                     ),
-                    Container(
-                        padding: EdgeInsets.only(left: Responsive.width(2, context)),
-                        height: Responsive.height(18, context),
-                        alignment: Alignment.topLeft,
-                        decoration: BoxDecoration(
-                            border:
-                                Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Form(
-                          key: _equipmentFormKey,
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                                contentPadding: EdgeInsets.only(
-                                    left: Responsive.width(1, context),
-                                    bottom: Responsive.height(1.2, context)),
-                                border: InputBorder.none),
-                                onChanged: (value) {
-                                  _equipmentList = value;
-                                } ,
-                          ),
-                        )),
+                    GestureDetector(
+                      onTap: (){
+                        FocusScope.of(context).requestFocus(_locationFocus);
+                      },
+                      child: Container(
+                          padding: EdgeInsets.only(left: Responsive.width(2, context)),
+                          height: Responsive.height(18, context),
+                          alignment: Alignment.topLeft,
+                          decoration: BoxDecoration(
+                              border:
+                                  Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                              borderRadius: BorderRadius.circular(6)),
+                          child: Form(
+                            key: _equipmentFormKey,
+                            child: TextFormField(
+                              focusNode: _locationFocus,
+                              decoration: InputDecoration(
+                                  contentPadding: EdgeInsets.only(
+                                      left: Responsive.width(1, context),
+                                      bottom: Responsive.height(1.2, context)),
+                                  border: InputBorder.none),
+                                  onChanged: (value) {
+                                    _equipmentList = value;
+                                  } ,
+                            ),
+                          )),
+                    ),
                    
                     SizedBox(
                       height: Responsive.height(2.2, context),

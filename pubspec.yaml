@@ -39,13 +39,20 @@ dependencies:
   flutter_form_builder: ^9.2.1
   defer_pointer: ^0.0.2
   geocoding: ^3.0.0
-  google_maps_flutter: 2.6.1
+  google_maps_flutter: 2.12.2
   win32: ^5.2.0
   typed_data: ^1.3.0 
   pin_code_fields: ^8.0.1
   image_picker: ^1.1.2
-  file_picker: ^5.4.2
+  file_picker: ^10.1.9
   flutter_dotenv: ^5.2.1
+  url_launcher: ^6.3.1
+  shared_preferences: ^2.2.3
+  path_provider: ^2.1.5
+  image_picker_android: ^0.8.12+23
+
+dependency_overrides:
+  flutter_plugin_android_lifecycle: 2.0.27
   
 dev_dependencies:
   flutter_test:
@@ -57,7 +64,28 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^1.0.0
-
+  flutter_launcher_icons: "^0.14.2"
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/myce_icon.png"
+  image_path_ios: "assets/images/myce_icon.png"
+  image_path_android: "assets/images/myce_icon.png"
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  adaptive_icon_foreground: "assets/images/myce_icon.png" # Set the foreground image (same or different from image_path)
+  adaptive_icon_background: "#3D2366"
+  web:
+    generate: true
+    image_path: "assets/images/myce_icon.png"
+    background_color: "#hexcode"
+    theme_color: "#hexcode"
+  windows:
+    generate: true
+    image_path: "assets/images/myce_icon.png"
+    icon_size: 48 # min:48, max:256, default: 48
+  macos:
+    generate: true
+    image_path: "assets/images/myce_icon.png"
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -71,6 +99,7 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/images/myce_icon.png
     - assets/images/myce_logo.png
     - assets/images/engineer.png
     - assets/images/burger_icon.png
@@ -79,6 +108,19 @@ flutter:
     - assets/images/execution/apartment.png
     - assets/images/execution/bungalow.png
     - assets/images/execution/farmhouse.png
+    - assets/images/execution/office.png
+    - assets/images/execution/warehouse.png
+    - assets/images/execution/pool_equipments.png
+    - assets/images/execution/pool_maintenance.png
+    - assets/images/execution/land.png
+    - assets/images/execution/swimming_pool.png
+    - assets/images/execution/factory_structure.png
+    - assets/images/execution/execution_phase.png
+    - assets/images/execution/industry.png
+    - assets/images/execution/pre_construction_phase.png
+    - assets/images/execution/retail.png
+    - assets/images/execution/residential.png
+    - assets/images/execution/commercial.png
     - assets/images/homepage_folders/Execution.png
     - assets/images/homepage_folders/ProjectManagement.png
     - assets/images/homepage_folders/RealEstate.png

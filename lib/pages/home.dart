@@ -54,7 +54,7 @@ class HomeState extends State<Home> {
     ];
     productManagementNavigation = [
     () => Project(authToken: authToken),
-    () => Navigator.pop(context)
+    () => const LoginPage()
   ];
   designNavigation = [
     () => ArchitectureDesign(authToken: authToken),
@@ -96,7 +96,7 @@ class HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     // final args = ModalRoute.of(context)!.settings.arguments as String?;
-    // print('HomePage: Retrieved arguments: $args');
+    // 
     authToken = globals.accessToken;
     auth_token = authToken!;
     Offset offset = const Offset(0, -0.33);
@@ -122,14 +122,18 @@ class HomeState extends State<Home> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     GestureDetector(
-                      child: Image.asset('assets/images/burger_icon.png'),
+                      child: SizedBox(
+                        height: Responsive.height(5, context),
+                        width: Responsive.width(18, context),
+                        child: Image.asset('assets/images/myce_logo.png')),
                       onTap: () {},
                     ),
                     TextButton(
                       onPressed: () {
                         Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const LoginPage()),
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const LoginPage()),
               );
                       },
                       child: Text('Login/Sign up',
@@ -182,7 +186,7 @@ class HomeState extends State<Home> {
                     Responsive.width(10, context),
                     0),
                 child: const Text(
-                  'All-in-one civil services app that streamlines real estate, design, project management, consultancy and flawless execution',
+                  'All-in-one civil engineering services app that streamlines real estate, design, project management, consultancy and flawless execution',
                   softWrap: true,
                   style:
                       TextStyle(color: customGrey, fontWeight: FontWeight.w500),

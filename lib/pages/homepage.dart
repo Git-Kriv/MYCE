@@ -14,6 +14,7 @@ import 'package:kriv/pages/real_estate/buy_land.dart';
 import 'package:kriv/pages/real_estate/sell.dart';
 import 'package:kriv/pages/real_estate/sell_land.dart';
 import 'package:kriv/pages/swimming_pool/swimming_pool.dart';
+import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/login_post.dart';
 import 'package:kriv/utilities/services_bloc.dart';
 import 'package:kriv/utilities/swimming_bloc.dart';
@@ -97,10 +98,10 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)!.settings.arguments as String?;
+    // final args = ModalRoute.of(context)!.settings.arguments as String?;
     // print('HomePage: Retrieved arguments: $args');
-    authToken = args;
-    auth_token = authToken!;
+    authToken = globals.accessToken;
+    auth_token = globals.accessToken;
     Offset offset = const Offset(0, -0.33);
     final animationDuration = const Duration(milliseconds: 600);
     const Color customPurple = Color(0xFF6C3CA9);
@@ -124,23 +125,38 @@ class HomePageState extends State<HomePage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     GestureDetector(
-                      child: Image.asset('assets/images/burger_icon.png'),
+                      child: Container(
+                        width : Responsive.width(18, context),
+                        height: Responsive.height(5, context),
+                        child: Image.asset('assets/images/myce_logo.png')),
                       onTap: () {},
                     ),
-                    IconButton(
-                      onPressed: () {
-                        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>  ProfileSettings(authToken: authToken,),
-            settings: RouteSettings(arguments: auth_token) // Replace with your next page
-          ),
-        );
-                      },
-                      icon: Icon(Icons.account_circle_outlined,
-                          color:const Color(0xFF6B4397),
-                          size: Responsive.height(5, context) ),
-                    )
+        
+        IconButton(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProfileSettings(authToken: authToken),
+        settings: RouteSettings(arguments: auth_token)
+      ),
+    );
+  },
+  icon: globals.profileImage != null
+    ? ClipOval(
+        child: Image.file(
+          globals.profileImage!,
+          width: Responsive.height(5, context),
+          height: Responsive.height(5, context),
+          fit: BoxFit.cover,
+        ),
+      )
+    : Icon(
+        Icons.account_circle_outlined,
+        color: const Color(0xFF6B4397),
+        size: Responsive.height(5, context)
+      ),
+)
                   ],
                 ),
               ),
@@ -185,7 +201,7 @@ class HomePageState extends State<HomePage> {
                     Responsive.width(10, context),
                     0),
                 child: const Text(
-                  'All-in-one civil services app that streamlines real estate, design, project management, consultancy and flawless execution',
+                  'All-in-one civil engineering services app that streamlines real estate, design, project management, consultancy and flawless execution',
                   softWrap: true,
                   style:
                       TextStyle(color: customGrey, fontWeight: FontWeight.w500),

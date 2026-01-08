@@ -10,8 +10,9 @@ import 'package:kriv/widgets/navigation.dart';
 import 'package:kriv/utilities/infopage_bloc.dart';
 
 class InfoPage extends StatefulWidget {
+  final Map<String,String?> input;
   const InfoPage({
-    Key? key,
+    Key? key,required this.input
   }) : super(key: key);
 
   @override
@@ -31,7 +32,8 @@ class _InfoPageState extends State<InfoPage> {
   String? _phone;
   String? _email;
   String? _address;
-
+  TextEditingController _emailController = TextEditingController();
+  TextEditingController _phoneController = TextEditingController();
   @override
   void initState() {
     super.initState();
@@ -40,7 +42,25 @@ class _InfoPageState extends State<InfoPage> {
     final signupBloc = BlocProvider.of<SignupBloc>(context);
     authToken = signupBloc.authToken;
     _signupBloc = SignupBloc(authToken);
+    if (widget.input['email'] != null) {
+      _email = widget.input['email'];
+      _emailController.text = widget.input['email']!;
+      globals.setEmail(widget.input['email']!);
+    }
+    if (widget.input['phone'] != null) {
+      _phone = widget.input['phone'];
+      _phoneController.text = widget.input['phone']!;
+      globals.setPhoneNumber(widget.input['phone']!);
+    }
+    
   }
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+  
    bool isEmail(String input) {
     // Check if it contains exactly one '@' and has a domain
     if (input.contains('@')&&input.contains('.')) {
@@ -63,7 +83,7 @@ class _InfoPageState extends State<InfoPage> {
 
   void _submitForm() {
     // Validate and save all forms
-    print("hi");
+    
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
     }
@@ -77,7 +97,7 @@ class _InfoPageState extends State<InfoPage> {
       _addressFormKey.currentState!.save();
     }
 
-    print("submitted");
+    
 
     final userData = {
       'full_name': _name,
@@ -87,7 +107,26 @@ class _InfoPageState extends State<InfoPage> {
       'email': _email,
       'address': _address,
     };
-    print(userData);
+    String? errorMessage;
+    for (var entry in userData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
+
     if (isEmail(_email!) && isPhoneNumber(_phone!)) {
        _signupBloc.add(SubmitSignupEvent(userData));
     }else{
@@ -104,6 +143,10 @@ class _InfoPageState extends State<InfoPage> {
   @override
   Widget build(BuildContext context) {
     // print(authToken);
+    final input  = widget.input;
+    if(input['email']==null){
+      
+    }
     return Scaffold(
       body: SafeArea(
         child: BlocProvider(
@@ -122,7 +165,7 @@ class _InfoPageState extends State<InfoPage> {
               listener: (context, state) {
                 print(
                     'SignupPage: BlocConsumer listener received state: $state');
-
+    
                 if (state is SignupSuccess) {
                   print(
                       'SignupPage: Signup successful, navigating to next page');
@@ -132,12 +175,28 @@ class _InfoPageState extends State<InfoPage> {
                       'SignupPage: Before navigation - authToken: $authToken');
                   print(
                       'SignupPage: Before navigation - auth_token: $auth_token');
+                  print(state.userProfile);
+                  
+                  globals.setAccessToken(globals.accessToken);
+                  globals.setRefreshToken(globals.refreshToken);
+                  _name = state.userProfile!['first_name'];
+                  globals.setName(_name!);
+                  _phone = state.userProfile!['phone_number'].toString();
+                  globals.setPhoneNumber(_phone!);
+                  _email = state.userProfile!['email'];
+                  globals.setEmail(_email!);
+                  if(state.userProfile!['profile_picture']!=null){
+                    globals.setProfileImage(state.userProfile!['profile_picture']);
 
-                  Navigator.push(
+                  }
+                  
+
+                  Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(
                         builder: (context) => const HomePage(),
                         settings: RouteSettings(arguments: auth_token)),
+                        (route) => false,
                   );
                 } else if (state is SignupFailure) {
                   print('SignupPage: Showing error snackbar');
@@ -199,12 +258,47 @@ class _InfoPageState extends State<InfoPage> {
                                     onChanged: (value) {
                                       print(value);
                                       _name = value;
-                                      globals.name = value;
+                                      // globals.setName(value);
+                                      // globals.name = value;
                                     }),
                               )),
                           SizedBox(
                             height: Responsive.height(3, context),
                           ),
+                          // Container(
+                          //     padding: EdgeInsets.only(
+                          //         left: Responsive.width(2, context)),
+                          //     height: Responsive.height(5, context),
+                          //     alignment: Alignment.topLeft,
+                          //     decoration: BoxDecoration(
+                          //         border: Border.all(
+                          //             color: const Color.fromRGBO(
+                          //                 149, 149, 149, 1)),
+                          //         borderRadius: BorderRadius.circular(6)),
+                          //     child: Form(
+                          //       key: _phoneFormKey,
+                          //       child: TextFormField(
+                          //         decoration: InputDecoration(
+                          //             hintText: 'Phone number',
+                          //             hintStyle: const TextStyle(
+                          //               color:
+                          //                   Color.fromRGBO(149, 149, 149, 1),
+                          //             ),
+                          //             contentPadding: EdgeInsets.only(
+                          //                 left: Responsive.width(1, context),
+                          //                 bottom: Responsive.height(
+                          //                     1.2, context)),
+                          //             border: InputBorder.none),
+                          //         validator: (value) => value!.isEmpty
+                          //             ? 'Please enter your phone number'
+                          //             : null,
+                          //         onChanged: (value) {
+                          //           _phone = value;
+                          //           // globals.phoneNumber = value;
+                          //           globals.setPhoneNumber(value.toString());
+                          //           },
+                          //       ),
+                          //     )),
                           Container(
                               padding: EdgeInsets.only(
                                   left: Responsive.width(2, context)),
@@ -218,6 +312,8 @@ class _InfoPageState extends State<InfoPage> {
                               child: Form(
                                 key: _phoneFormKey,
                                 child: TextFormField(
+                                  controller: _phoneController,
+                                  readOnly: widget.input['phone'] != null,
                                   decoration: InputDecoration(
                                       hintText: 'Phone number',
                                       hintStyle: const TextStyle(
@@ -232,15 +328,52 @@ class _InfoPageState extends State<InfoPage> {
                                   validator: (value) => value!.isEmpty
                                       ? 'Please enter your phone number'
                                       : null,
-                                  onChanged: (value) {
-                                    _phone = value;
-                                    globals.phoneNumber = value;
-                                    },
+                                  onChanged: widget.input['phone'] == null
+                                      ? (value) {
+                                          _phone = value;
+                                        //   globals.setPhoneNumber(
+                                        //       value.toString());
+                                        }
+                                      : null,
                                 ),
                               )),
                           SizedBox(
                             height: Responsive.height(3, context),
                           ),
+                          // Container(
+                          //     padding: EdgeInsets.only(
+                          //         left: Responsive.width(2, context)),
+                          //     height: Responsive.height(5, context),
+                          //     alignment: Alignment.topLeft,
+                          //     decoration: BoxDecoration(
+                          //         border: Border.all(
+                          //             color: const Color.fromRGBO(
+                          //                 149, 149, 149, 1)),
+                          //         borderRadius: BorderRadius.circular(6)),
+                          //     child: Form(
+                          //       key: _emailFormKey,
+                          //       child: TextFormField(
+                          //         decoration: InputDecoration(
+                          //             hintText: 'Email id',
+                          //             hintStyle: const TextStyle(
+                          //               color:
+                          //                   Color.fromRGBO(149, 149, 149, 1),
+                          //             ),
+                          //             contentPadding: EdgeInsets.only(
+                          //                 left: Responsive.width(1, context),
+                          //                 bottom: Responsive.height(
+                          //                     1.2, context)),
+                          //             border: InputBorder.none),
+                          //         validator: (value) => value!.isEmpty
+                          //             ? 'Please enter your email'
+                          //             : null,
+                          //         onChanged: (value) {
+                          //            _email = value;
+                          //            globals.setEmail(value);
+                          //           //  globals.email = value;
+                          //            },
+                          //       ),
+                          //     )),
                           Container(
                               padding: EdgeInsets.only(
                                   left: Responsive.width(2, context)),
@@ -254,6 +387,8 @@ class _InfoPageState extends State<InfoPage> {
                               child: Form(
                                 key: _emailFormKey,
                                 child: TextFormField(
+                                  controller: _emailController,
+                                  readOnly: widget.input['email'] != null,
                                   decoration: InputDecoration(
                                       hintText: 'Email id',
                                       hintStyle: const TextStyle(
@@ -268,10 +403,12 @@ class _InfoPageState extends State<InfoPage> {
                                   validator: (value) => value!.isEmpty
                                       ? 'Please enter your email'
                                       : null,
-                                  onChanged: (value) {
-                                     _email = value;
-                                     globals.email = value;
-                                     },
+                                  onChanged: widget.input['email'] == null
+                                      ? (value) {
+                                          _email = value;
+                                          // globals.setEmail(value);
+                                        }
+                                      : null,
                                 ),
                               )),
                           SizedBox(
@@ -306,7 +443,7 @@ class _InfoPageState extends State<InfoPage> {
                                       : null,
                                   onChanged: (value) { 
                                     _address = value;
-                                    globals.address = value;
+                                    // globals.address = value;
                                     },
                                 ),
                               )),

@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kriv/pages/login/login.dart';
 import 'package:kriv/pages/swimming_pool/pool_equipment.dart';
 import 'package:kriv/pages/swimming_pool/pool_execution.dart';
 import 'package:kriv/pages/swimming_pool/pool_maintenance.dart';
@@ -33,7 +34,7 @@ class  SwimmingPoolState extends State <SwimmingPool> {
   }
   @override
   Widget build(BuildContext context) {
-    print(authToken);
+    
     return   Scaffold(
       body: SafeArea(
         child: Column(
@@ -48,6 +49,10 @@ class  SwimmingPoolState extends State <SwimmingPool> {
                     InkWell(
                       onTap:(){
                         if (globals.accessToken == '') {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -64,11 +69,15 @@ class  SwimmingPoolState extends State <SwimmingPool> {
                       child: const ImageCard(
                         title: 'Execution ',
                         description: 'This involves the physical construction and installation of the pool based on the design plans.',
-                        imagePath: 'assets/images/execution/villa.png',)
+                        imagePath: 'assets/images/execution/swimming_pool.png',)
                         
                     ),
                     InkWell(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -84,11 +93,15 @@ class  SwimmingPoolState extends State <SwimmingPool> {
                       child: const ImageCard(
                         title: 'Maintenance',
                         description: 'This involves cleaning, repairing, and ensuring the proper functioning of the pool and its equipment.',
-                        imagePath: 'assets/images/execution/bungalow.png',)
+                        imagePath: 'assets/images/execution/pool_maintenance.png',)
                         
                     ),
                     InkWell(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -104,7 +117,7 @@ class  SwimmingPoolState extends State <SwimmingPool> {
                       child: const ImageCard(
                         title: 'Equipments',
                         description: 'The devices and machinery used for filtration, circulation, heating, and maintenance of the pool water.',
-                        imagePath: 'assets/images/execution/farmhouse.png',)
+                        imagePath: 'assets/images/execution/pool_equipments.png',)
                         
                     ),
                     

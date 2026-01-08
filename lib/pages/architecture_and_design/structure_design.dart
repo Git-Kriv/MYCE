@@ -7,6 +7,7 @@ import 'package:kriv/pages/architecture_and_design/structure_farmhouse.dart';
 import 'package:kriv/pages/architecture_and_design/structure_industrial.dart';
 import 'package:kriv/pages/architecture_and_design/structure_residential.dart';
 import 'package:kriv/pages/architecture_and_design/structure_villa.dart';
+import 'package:kriv/pages/login/login.dart';
 import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/interior_bloc.dart';
 import 'package:kriv/utilities/responsive.dart';
@@ -49,6 +50,11 @@ class  StructureDesignState extends State <StructureDesign> {
                     GestureDetector(
                       onTap:(){
                         if (globals.accessToken == '') {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
+                         
                             return;
                           } else {
                             Navigator.push(
@@ -70,6 +76,10 @@ class  StructureDesignState extends State <StructureDesign> {
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -90,6 +100,10 @@ class  StructureDesignState extends State <StructureDesign> {
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -110,6 +124,10 @@ class  StructureDesignState extends State <StructureDesign> {
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -130,6 +148,10 @@ class  StructureDesignState extends State <StructureDesign> {
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -145,11 +167,15 @@ class  StructureDesignState extends State <StructureDesign> {
                       child: const ImageCard(
                         title: 'Commercial',
                         description: 'Planning and creating the architectural framework and support systems for areas used for business activities or providing services.',
-                        imagePath: 'assets/images/execution/apartment.png',)
+                        imagePath: 'assets/images/execution/commercial.png',)
                         
                     ),
                     GestureDetector(
                       onTap:(){if (globals.accessToken == '') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                             return;
                           } else {
                             Navigator.push(
@@ -165,7 +191,7 @@ class  StructureDesignState extends State <StructureDesign> {
                       child: const ImageCard(
                         title: 'Industrial',
                         description: 'Planning and creating the architectural framework and support systems for areas used in manufacturing, production, or storage of goods.',
-                        imagePath: 'assets/images/execution/apartment.png',)
+                        imagePath: 'assets/images/execution/industry.png',)
                         
                     ),
                     

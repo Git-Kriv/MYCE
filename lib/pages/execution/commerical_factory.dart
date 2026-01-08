@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:kriv/pages/confirmation.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
+import 'package:kriv/utilities/global.dart';
 import 'package:kriv/utilities/maps.dart';
 import 'package:kriv/utilities/responsive.dart';
 import 'package:kriv/widgets/imagepicker.dart';
@@ -33,12 +35,13 @@ class _CommercialFactoryState extends State<CommercialFactory> {
 
   final _formKey = GlobalKey<FormState>();
   final _locationFormKey = GlobalKey<FormState>();
-  final _planDetailsFormKey = GlobalKey<FormState>();
+  // final _planDetailsFormKey = GlobalKey<FormState>();
   final _floorPlanFormKey = GlobalKey<FormState>();
-
+bool _isYesPressed = false;
+  bool _isNoPressed = false;
   String? _location1;
   String? _location2;
-  String? _planDetails;
+  // String? _planDetails;
   String? _digitalSurvey;
   String? _floorPlan;
   File? _selectedFile;
@@ -53,6 +56,9 @@ Future<void> selectFile() async {
         _floorPlan = result['fileName'];
       });
     } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Please select file under 20MB")),
+      );
       setState(() {
         _selectedFile = null;
         _floorPlan = null;
@@ -68,21 +74,40 @@ Future<void> selectFile() async {
     if (_locationFormKey.currentState!.validate()) {
       _locationFormKey.currentState!.save();
     }
-    if (_planDetailsFormKey.currentState!.validate()) {
-      _planDetailsFormKey.currentState!.save();
-    }
+    // if (_planDetailsFormKey.currentState!.validate()) {
+    //   _planDetailsFormKey.currentState!.save();
+    // }
 
-    print("submitted");
+    
     final industryData = {
       'type': "factory_structure", 
       'location_line_1': _location1,
       'location_line_2': _location2,
-      "plan_details": _planDetails,
+      // "plan_details": _planDetails,
       "digital_survey": _digitalSurvey,
       "floor_plan": _selectedFile,
       "location":_location
     };
-    print(industryData);
+       String? errorMessage;
+    for (var entry in industryData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
+    
     _commercialBloc.add(CommercialSubmitEvent(industryData));
   }
 
@@ -94,18 +119,18 @@ Future<void> selectFile() async {
 
           child: BlocConsumer<CommercialBloc,CommercialPropState>(
             listenWhen: (previous, current) {
-    print('CommercialPage: listenWhen called - Previous: $previous, Current: $current');
+    
     return true; // Add specific conditions if needed
   },
   buildWhen: (previous, current) {
-    print('CommercialPage: buildWhen called - Previous: $previous, Current: $current');
+    
     return true; // Add specific conditions if needed
   },
   listener: (context, state) {
-    print('CommercialPage: BlocConsumer listener received state: $state');
+    
 
     if (state is CommercialSubmittedState) {
-      print('CommercialPage: Commercial property submission successful, navigating to next page');
+      
       // ScaffoldMessenger.of(context).showSnackBar(
       //   const SnackBar(
       //     content: Text('Commercial property submitted successfully!'),
@@ -120,13 +145,29 @@ Future<void> selectFile() async {
         ),
       );
     } else if (state is CommercialErrorState) {
-      print('CommercialPage: Showing error snackbar');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.message),
-          backgroundColor: Colors.red,
-        ),
-      );
+       if(state.isSessionExpired){
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const Home(),
+              settings: RouteSettings(arguments: globals.accessToken)
+            ),
+            (route) => false, // This will remove all previous routes
+          );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+        }
     }
   },
             builder: (context,state){
@@ -163,7 +204,7 @@ Future<void> selectFile() async {
                                 _location = result;
                               });
                             }
-                            print(result);
+                            
               
                       },
                       child: Container(
@@ -171,7 +212,7 @@ Future<void> selectFile() async {
                               children: [
                                 Icon(
                                   Icons.location_on_outlined,
-                                  size: Responsive.height(2, context),
+                                  size: Responsive.height(3, context),
                                   color: const Color.fromRGBO(107, 67, 151, 1),
                                 ),
                                 Text(
@@ -180,7 +221,7 @@ Future<void> selectFile() async {
                                         : _location!,
                                     style: TextStyle(
                                         fontSize:
-                                            Responsive.height(1.5, context),
+                                            Responsive.height(2, context),
                                         color: Colors.black)),
                               ],
                             ),
@@ -250,40 +291,42 @@ Future<void> selectFile() async {
                     SizedBox(
                       height: Responsive.height(2.2, context),
                     ),
-                    Text(
-                      'Plan Details',
-                      style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w600,
-                          fontSize: Responsive.height(2.5, context)),
-                    ),
-                    SizedBox(
-                      height: Responsive.height(1, context),
-                    ),
-                    Container(
-                        padding: EdgeInsets.only(left: Responsive.width(2, context)),
-                        height: Responsive.height(5, context),
-                        alignment: Alignment.topLeft,
-                        decoration: BoxDecoration(
-                            border:
-                                Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Form(
-                          key: _planDetailsFormKey,
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                                contentPadding: EdgeInsets.only(
-                                    left: Responsive.width(1, context),
-                                    bottom: Responsive.height(1.2, context)),
-                                border: InputBorder.none),
-                                onSaved: (value) {
-                                _planDetails = value;
-                              },
-                          ),
-                        )),
-                    SizedBox(
-                      height: Responsive.height(2.2, context),
-                    ),
+                    // Text(
+                    //   'Plan Details',
+                    //   style: TextStyle(
+                    //       fontFamily: 'Poppins',
+                    //       fontWeight: FontWeight.w600,
+                    //       fontSize: Responsive.height(2.5, context)),
+                    // ),
+                    // SizedBox(
+                    //   height: Responsive.height(1, context),
+                    // ),
+                    // Container(
+                    //     padding: EdgeInsets.only(left: Responsive.width(2, context)),
+                    //     height: Responsive.height(10, context),
+                    //     alignment: Alignment.topLeft,
+                    //     decoration: BoxDecoration(
+                    //         border:
+                    //             Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
+                    //         borderRadius: BorderRadius.circular(6)),
+                    //     child: Form(
+                    //       key: _planDetailsFormKey,
+                    //       child: TextFormField(
+                    //         decoration: InputDecoration(
+                    //             contentPadding: EdgeInsets.only(
+                    //                 left: Responsive.width(1, context),
+                    //                 bottom: Responsive.height(1.2, context)),
+                    //             border: InputBorder.none),
+                    //             onSaved: (value) {
+                    //             _planDetails = value;
+                    //           },
+                    //            maxLines: null,
+                    //             keyboardType: TextInputType.multiline,
+                    //       ),
+                    //     )),
+                    // SizedBox(
+                    //   height: Responsive.height(2.2, context),
+                    // ),
                     Text(
                       'Digital Survey',
                       style: TextStyle(
@@ -301,7 +344,11 @@ Future<void> selectFile() async {
                           width: Responsive.width(45, context),
                           child: OutlinedButton(
                             onPressed: () {
-                              _digitalSurvey = "True";
+                              setState(() {
+                _digitalSurvey = "true";
+                _isYesPressed = true;
+                _isNoPressed = false;
+              });
                             },
                             child: Center(
                               child: Text('Yes',
@@ -309,19 +356,23 @@ Future<void> selectFile() async {
                                       fontSize: Responsive.height(2.5, context))),
                             ),
                             style: ButtonStyle(
-                              side: MaterialStateProperty.resolveWith<BorderSide>(
+                              backgroundColor: MaterialStateProperty.resolveWith<Color>(
                                   (Set<MaterialState> states) {
-                                if (states.contains(MaterialState.pressed)) {
-                                  return const BorderSide(
-                                      color: Colors
-                                          .purple); // Border color when button is pressed
+                                if (_isYesPressed ) {
+                                  return Colors.purple; // Border color when button is pressed
                                 }
-                                return const BorderSide(
-                                    color: Color.fromRGBO(105, 105, 105,
-                                        1)); // Transparent border when button is not pressed
+                                return Colors.white; // Transparent border when button is not pressed
                               }),
+                              
                               shape: MaterialStateProperty.all(RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15))),
+                                  foregroundColor: MaterialStateProperty.resolveWith<Color>(
+                  (Set<MaterialState> states) {
+                if (_isYesPressed) {
+                  return Colors.white; // Text color when button is pressed
+                }
+                return Color(0xFF6B4397); // Text color when button is not pressed
+              }),
                             ),
                           ),
                         ),
@@ -333,7 +384,11 @@ Future<void> selectFile() async {
                           width: Responsive.width(45, context),
                           child: OutlinedButton(
                             onPressed: () {
-                              _digitalSurvey = "False";
+                             setState(() {
+                _digitalSurvey = "false";
+                _isYesPressed = false;
+                _isNoPressed = true;
+              });
                             },
                             child: Center(
                               child: Text('No',
@@ -341,19 +396,22 @@ Future<void> selectFile() async {
                                       fontSize: Responsive.height(2.5, context))),
                             ),
                             style: ButtonStyle(
-                              side: MaterialStateProperty.resolveWith<BorderSide>(
+                              backgroundColor: MaterialStateProperty.resolveWith<Color>(
                                   (Set<MaterialState> states) {
-                                if (states.contains(MaterialState.pressed)) {
-                                  return const BorderSide(
-                                      color: Colors
-                                          .purple); // Border color when button is pressed
+                                 if (_isNoPressed) {
+                                  return Colors.purple; // Border color when button is pressed
                                 }
-                                return const BorderSide(
-                                    color: Color.fromRGBO(105, 105, 105,
-                                        1)); // Transparent border when button is not pressed
+                                return Colors.white; // Transparent border when button is not pressed
                               }),
                               shape: MaterialStateProperty.all(RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15))),
+                                   foregroundColor: MaterialStateProperty.resolveWith<Color>(
+                  (Set<MaterialState> states) {
+                if (_isNoPressed) {
+                  return Colors.white; // Text color when button is pressed
+                }
+                return Color(0xFF6B4397); // Text color when button is not pressed
+              }),
                             ),
                           ),
                         ),

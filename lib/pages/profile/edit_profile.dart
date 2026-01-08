@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,9 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
 import 'package:kriv/pages/profile/profile_settings.dart';
 import 'package:kriv/utilities/global.dart';
@@ -36,9 +39,38 @@ class EditProfileState extends State<EditProfile> {
   final TextEditingController _controllerNumber = TextEditingController();
   final TextEditingController _controllerName = TextEditingController();
 
-  final picker = ImagePicker();
-  File? file;
-  XFile? pickedImage;
+  final ImagePicker _picker = ImagePicker();
+  File? _imageFile;
+  String? _imagePath;
+  String? _base64Image;
+
+
+  Future<void> _pickImage() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1800,
+        maxHeight: 1800,
+      );
+      
+      if (pickedFile != null) {
+        final File imageFile = File(pickedFile.path);
+        final List<int> imageBytes = await imageFile.readAsBytes();
+        final String base64Image = base64Encode(imageBytes);
+        
+        setState(() {
+          _imageFile = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Error picking image'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
   bool isEmail(String? email){
     if (email!.contains('@')&&email!.contains('.')) {
       
@@ -62,13 +94,20 @@ class EditProfileState extends State<EditProfile> {
     final updateBloc = BlocProvider.of<UpdateBloc>(context);
     authToken = updateBloc.authToken;
     _updateBloc = UpdateBloc(authToken);
+     _controllerName.text = globals.name;
+    _controllerMail.text = globals.email;
+    _controllerNumber.text = globals.phoneNumber;
+    _imageFile = globals.profileImage;
+    // if (globals.profileImage !=null) {
+    //   _imageFile = globals.profileImage;
+    // }
   }
   void _submitForm() {
     // Validate and save all forms
-    print("hi");
+    
     
 
-    print("submitted");
+    
 
     final userData = {
       'full_name': _name,
@@ -77,8 +116,19 @@ class EditProfileState extends State<EditProfile> {
       'name': _name,
       'phone_number': _phone,
       'email': _email,
+      'profile_picture':_imageFile
     };
-    print(userData);
+    if(_imageFile==null){
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Select an image"),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
+    
     _updateBloc.add(SubmitUpdateEvent(userData));
   }
 
@@ -89,51 +139,63 @@ class EditProfileState extends State<EditProfile> {
         create: (context) => _updateBloc,
         child: BlocConsumer<UpdateBloc,UpdateState>(
            listenWhen: (previous, current) {
-                print(
-                    'SignupPage: listenWhen called - Previous: $previous, Current: $current');
                 return true; // You can add specific conditions here if needed
               },
               buildWhen: (previous, current) {
-                print(
-                    'SignupPage: buildWhen called - Previous: $previous, Current: $current');
-                return true; // You can add specific conditions here if needed
+               return true; // You can add specific conditions here if needed
               },
               listener: (context, state) {
-                print(
-                    'SignupPage: BlocConsumer listener received state: $state');
-
+                
                 if (state is UpdateSuccess) {
-                  print(
-                      'SignupPage: Signup successful, navigating to next page');
-                  print(authToken);
+                
                   String? auth_token = authToken;
-                  print(
-                      'SignupPage: Before navigation - authToken: $authToken');
-                  print(
-                      'SignupPage: Before navigation - auth_token: $auth_token');
-                  print(state.userProfile); 
-                  globals.name = state.userProfile!['full_name'];
-                  globals.email = state.userProfile!['email'];
-                  globals.phoneNumber = state.userProfile!['phone_number'].toString();
+                
+                  // globals.name = state.userProfile!['full_name'];
+                  globals.setName(state.userProfile!['full_name']);
+                  // globals.email = state.userProfile!['email'];
+                  globals.setEmail(state.userProfile!['email']);
+                  // globals.phoneNumber = state.userProfile!['phone_number'].toString();
+                  globals.setPhoneNumber(state.userProfile!['phone_number'].toString());
+                  
+                 
                   ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text("Profile Updated"),
                                 backgroundColor: Colors.green,
                               ),
                             );
-                            Navigator.push(
+                            Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(
                   builder: (context) => const HomePage(),
                   settings: RouteSettings(arguments: globals.accessToken) // Replace with your next page
                 ),
+                 (route) => false,
               );
 
                 } else if (state is UpdateFailure) {
-                  print('SignupPage: Showing error snackbar');
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.error)),
-                  );
+                   if (state.isSessionExpired) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.error),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) => const Home(),
+                      settings: RouteSettings(arguments: globals.accessToken)),
+                  (route) => false, // This will remove all previous routes
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text("Enter all deatils"),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
                 }
               },
 
@@ -162,32 +224,28 @@ class EditProfileState extends State<EditProfile> {
                     height: Responsive.height(4, context),
                   ),
                   Center(
-                    child: Stack(children: <Widget>[
-                      const CircleAvatar(
-                        radius: 60.0,
-                      ),
-                      Positioned(
-                        top: 0.0,
-                        right: -13,
-                        child: InkWell(
-                          onTap: () async {
-                            pickedImage =
-                                await picker.pickImage(source: ImageSource.gallery);
-                            setState(() {
-                              file = File(pickedImage!.path);
-                            });
-                          },
-                          child: IconButton(
-                            onPressed: () {},
-                            icon: const Icon(
-                              Icons.mode_edit_outline_outlined,
-                              size: 30,
-                            ),
-                            color: const Color(0xFF6B4397),
+                    child: Stack(
+                        children: <Widget>[
+                          CircleAvatar(
+                            radius: 60.0,
+                             backgroundImage: _imageFile != null
+                              ? FileImage(_imageFile!)
+                              : null,
                           ),
-                        ),
+                          Positioned(
+                            top: 0,
+                            right: -13,
+                            child: IconButton(
+                              onPressed: _pickImage,
+                              icon: const Icon(
+                                Icons.mode_edit_outline_outlined,
+                                size: 30,
+                                color: Color(0xFF6B4397),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ]),
                   ),
                   Container(
                     height: Responsive.height(10.5, context),
@@ -333,6 +391,14 @@ class EditProfileState extends State<EditProfile> {
                             _name = _controllerName.text.trim();
                             _phone = _controllerNumber.text.trim();
                             _email = _controllerMail.text.trim();
+                            if(_name==null ||_email==null||_phone==null){
+                              ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Enter all the details"),
+          backgroundColor: Colors.red,
+         
+        ));
+                            }
                             _submitForm();
                             
                           }else{

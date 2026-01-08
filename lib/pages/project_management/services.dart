@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kriv/pages/confirmation.dart';
+import 'package:kriv/pages/home.dart';
 import 'package:kriv/pages/homepage.dart';
+import 'package:kriv/utilities/global.dart';
+import 'package:kriv/utilities/maps.dart';
 import 'package:kriv/utilities/responsive.dart';
 import 'package:kriv/utilities/services_bloc.dart';
 import 'package:kriv/widgets/myce_backbutton.dart';
@@ -34,6 +38,7 @@ class _ServicesState extends State<Services> {
   String? _houseKeeping;
   String? _propertyTax;
   String? _repair;
+  String? _location;
 
 
   void _submitForm() {
@@ -49,13 +54,33 @@ class _ServicesState extends State<Services> {
     if (_repairKey.currentState!.validate()) {
       _repairKey.currentState!.save();
     }
-      print("submitted");
+      
       final servicesData = {
-        'securities': _security,
+        'security': _security,
         'house_keeping' : _houseKeeping,
-        "property_tax": _propertyTax,
-        "repair": _repair
+        'property_tax': _propertyTax,
+        'electrical_and_repairs': _repair,
+        "location":_location
       };
+         String? errorMessage;
+    for (var entry in servicesData.entries) {
+      if (entry.value == null || entry.value.toString().trim().isEmpty) {
+        errorMessage =
+            'Enter all the details';
+        break;
+      }
+    }
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          backgroundColor: Colors.red,
+         
+        ),
+      );
+      return;
+    }
       _servicesBloc.add(ServicesSubmitEvent(servicesData));
     
   }
@@ -66,17 +91,17 @@ class _ServicesState extends State<Services> {
           create: (context) => _servicesBloc,
           child: BlocConsumer<ServicesBloc,ServicesState>(
            listenWhen: (previous, current) {
-            print('ServicesPage: listenWhen called - Previous: $previous, Current: $current');
+            
             return true;
           },
           buildWhen: (previous, current) {
-            print('ServicesPage: buildWhen called - Previous: $previous, Current: $current');
+            
             return true;
           },
           listener: (context, state) {
-            print('ServicesPage: BlocConsumer listener received state: $state');
+            
             if (state is ServicesSubmittedState) {
-              print('ServicesPage: Services submission successful, navigating to next page');
+              
               // ScaffoldMessenger.of(context).showSnackBar(
               //   const SnackBar(
               //     content: Text('Services submitted successfully!'),
@@ -86,18 +111,36 @@ class _ServicesState extends State<Services> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => HomePage(),
+                  builder: (context) =>const Confirmation(),
                   settings: RouteSettings(arguments: _servicesBloc.authToken),
                 ),
               );
             } else if (state is ServicesErrorState) {
-              print('ServicesPage: Showing error snackbar');
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: Colors.red,
-                ),
-              );
+              
+             if(state.isSessionExpired){
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const Home(),
+              settings: RouteSettings(arguments: globals.accessToken)
+            ),
+            (route) => false, // This will remove all previous routes
+          );
+        }else{
+          ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.message),
+            backgroundColor: Colors.red,
+          ),
+        );
+        }
+        
             }
           },
 
@@ -115,7 +158,52 @@ class _ServicesState extends State<Services> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    
+                    Text(
+                      'Location',
+                      style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w600,
+                          fontSize: Responsive.height(2.5, context)),
+                    ),
+                    InkWell(
+                      onTap: () async {
+                        final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const MapPage(),
+                              ),
+                            );
+                            if (result != null && result is String) {
+                              setState(() {
+                                _location = result;
+                              });
+                            }
+                            
+              
+                      },
+                      child: Container(
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: Responsive.height(3, context),
+                                  color: const Color.fromRGBO(107, 67, 151, 1),
+                                ),
+                                Text(
+                                    (_location == null)
+                                        ? 'Select the location'
+                                        : _location!,
+                                    style: TextStyle(
+                                        fontSize:
+                                            Responsive.height(2, context),
+                                        color: Colors.black)),
+                              ],
+                            ),
+                          ),
+                    ),
+                    SizedBox(
+                      height: Responsive.height(1, context),
+                    ),
                     Text(
                       'Security',
                       style: TextStyle(
@@ -135,6 +223,7 @@ class _ServicesState extends State<Services> {
                                 Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
                             borderRadius: BorderRadius.circular(6)),
                         child: Form(
+                          key: _securityKey,
                           child: TextFormField(
                             decoration: InputDecoration(
                                 contentPadding: EdgeInsets.only(
@@ -168,6 +257,7 @@ class _ServicesState extends State<Services> {
                                 Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
                             borderRadius: BorderRadius.circular(6)),
                         child: Form(
+                          key: _houseKeepingKey,
                           child: TextFormField(
                             decoration: InputDecoration(
                                 contentPadding: EdgeInsets.only(
@@ -202,6 +292,7 @@ class _ServicesState extends State<Services> {
                                 Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
                             borderRadius: BorderRadius.circular(6)),
                         child: Form(
+                          key: _propertyTaxKey,
                           child: TextFormField(
                             decoration: InputDecoration(
                                 contentPadding: EdgeInsets.only(
@@ -235,6 +326,7 @@ class _ServicesState extends State<Services> {
                                 Border.all(color: const Color.fromRGBO(149, 149, 149, 1)),
                             borderRadius: BorderRadius.circular(6)),
                         child: Form(
+                          key: _repairKey,
                           child: TextFormField(
                             decoration: InputDecoration(
                                 contentPadding: EdgeInsets.only(

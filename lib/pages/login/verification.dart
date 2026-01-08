@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kriv/pages/homepage.dart';
@@ -22,6 +23,35 @@ class _VerificationState extends State<Verification> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _otpController = TextEditingController();
   String? authToken;
+  bool _canResend = true;
+  bool _canVerify = true;
+  int _timeLeft = 30;
+
+  @override
+  void initState() {
+    super.initState();
+    startResendTimer(); // Start timer when page loads
+  }
+
+  void startResendTimer() {
+    setState(() {
+      _canResend = false;
+      _canVerify = true;
+      _timeLeft = 30;
+      _otpController.clear();
+    });
+
+    Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {
+        if (_timeLeft > 0) {
+          _timeLeft--;
+        } else {
+          _canResend = true;
+          timer.cancel();
+        }
+      });
+    });
+  }
   @override
   Widget build(BuildContext context) {
     final input = widget.input;
@@ -39,7 +69,7 @@ class _VerificationState extends State<Verification> {
                 'VerificationPage: buildWhen called - Previous: $previous, Current: $current');
             return true; // You can add specific conditions here if needed
           },
-          listener: (context, state) {
+          listener: (context, state) async{
             print(
                 'VerificationPage: BlocConsumer listener received state: $state');
             if (state is VerificationSuccess) {
@@ -50,30 +80,44 @@ class _VerificationState extends State<Verification> {
               globals.accessToken = 'Bearer '+state.accessToken;
               globals.refreshToken =  'Bearer '+state.refreshToken;
               bool registered = state.registered;
+              // After receiving the access token on login
+              
+              print("hi");
               if(registered==true){
+                globals.setAccessToken('Bearer '+state.accessToken);
+                globals.setRefreshToken('Bearer '+state.refreshToken);
                 print(state.userProfile);
-                globals.name = state.userProfile!['first_name'];
-                globals.email = state.userProfile!['email'];
-                globals.phoneNumber = state.userProfile!['phone_number'].toString();
-                
-                 Navigator.push(
+                // globals.name = state.userProfile!['first_name'];
+                globals.setName(state.userProfile!['full_name']);
+                // globals.email = state.userProfile!['email'];
+                globals.setEmail(state.userProfile!['email']);
+                // globals.phoneNumber = state.userProfile!['phone_number'].toString();
+                globals.setPhoneNumber(state.userProfile!['phone_number'].toString());
+                if(state.userProfile!['profile_picture']!=null){
+                  await globals.downloadAndSaveProfileImage(state.userProfile!['profile_picture']);
+                }
+                 Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(
                         builder: (context) => const HomePage(),
                         settings: RouteSettings(arguments: globals.accessToken)),
+                        (route) => false,
                   );
               }else{
-                 Navigator.push(
+                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(
                     builder: (context) => BlocProvider(
                         create: ((context) => SignupBloc(authToken)),
-                        child: const InfoPage()
+                        child:  InfoPage(input: input,)
                         ),
-                  ));
+                  ),
+                  (route) => false,
+                  );
               }
               
             } else if (state is VerificationError) {
+              _canVerify = true;
               print('VerificationPage: Showing error snackbar');
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(state.message)),
@@ -136,6 +180,14 @@ class _VerificationState extends State<Verification> {
                           length: 4,
                           appContext: context,
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          onChanged: (value) {
+                        // Enable verify button if it was disabled and new OTP is being entered
+                        if (!_canVerify && value.length > 0) {
+                          setState(() {
+                            _canVerify = true;
+                          });
+                        }
+                      },
                           pinTheme: PinTheme(
                             fieldHeight: Responsive.height(7, context),
                             fieldWidth: Responsive.width(15, context),
@@ -180,22 +232,31 @@ class _VerificationState extends State<Verification> {
                       width: Responsive.width(2.5, context),
                     ),
                                  Text(
-                                  'Resend',
-                                  style: TextStyle(
-                                      color: const Color.fromRGBO(107, 67, 151, 1),
-                                      fontFamily: 'Poppins',
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: Responsive.height(1.7, context)),
-                                ),
+                            _canResend ? 'Resend' : 'Resend in $_timeLeft s',
+                            style: TextStyle(
+                              color: _canResend 
+                                ? const Color.fromRGBO(107, 67, 151, 1)
+                                : Colors.grey,
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w500,
+                              fontSize: Responsive.height(1.7, context)
+                            ),
+                          ),
                               ],
                             ),
-                            onTap: () {
-                              context.read<AuthBloc>().add(VerifyPhoneEvent(input));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('OTP Sent!'),backgroundColor: Colors.green,),
+                            onTap: _canResend 
+                        ? () {
+                            context.read<AuthBloc>().add(VerifyPhoneEvent(input));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('OTP Sent!'),
+                                backgroundColor: Colors.green,
+                              ),
                             );
-                              // verify_phone api call, if success then navigate to info page
-                            })),
+                            startResendTimer();
+                          }
+                        : null,
+                            )),
                     Container(
                       margin: EdgeInsets.only(
                           left: Responsive.width(5, context),
@@ -203,18 +264,23 @@ class _VerificationState extends State<Verification> {
                       width: Responsive.width(95, context),
                       height: Responsive.height(6.5, context),
                       child: FilledButton(
-                        onPressed: () {
-                          final otp = _otpController.text.trim();
-                          if (otp.isNotEmpty && otp.length==4) {
-                            context
-                                .read<VerificationBloc>()
-                                .add(VerifyOtpEvent(otp, input));
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Please enter an OTP')),
-                            );
+                        onPressed: _canVerify 
+                        ? () {
+                            final otp = _otpController.text.trim();
+                            if (otp.isNotEmpty && otp.length == 4) {
+                              setState(() {
+                                _canVerify = false;  // Disable verify button when clicked
+                              });
+                              context
+                                  .read<VerificationBloc>()
+                                  .add(VerifyOtpEvent(otp, input));
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Please enter an OTP')),
+                              );
+                            }
                           }
-                        },
+                        : null,
                         child: Text(
                           'Verify otp',
                           style: TextStyle(
@@ -222,8 +288,10 @@ class _VerificationState extends State<Verification> {
                         ),
                         style: ButtonStyle(
                           backgroundColor: MaterialStateProperty.all(
-                            const Color.fromRGBO(107, 67, 151, 1),
-                          ),
+                          _canVerify
+                            ? const Color.fromRGBO(107, 67, 151, 1)
+                            : Colors.grey,
+                        ),
                           shape: MaterialStateProperty.all(
                               RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(13))),

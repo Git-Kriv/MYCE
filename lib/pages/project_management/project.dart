@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kriv/pages/login/login.dart';
 import 'package:kriv/pages/project_management/executionphase.dart';
 import 'package:kriv/pages/project_management/preconstruction.dart';
 import 'package:kriv/utilities/execution_bloc.dart';
@@ -44,6 +45,10 @@ class  ProjectState extends State <Project> {
                   InkWell(
                     onTap:(){
                       if (globals.accessToken=='') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                         return;
                       }else{
                           Navigator.push(
@@ -61,12 +66,16 @@ class  ProjectState extends State <Project> {
                     child: const ImageCard(
                       title: 'Pre Construction phase',
                       description: 'Initial planning and preparation stage of a construction project before any physical work begins.',
-                      imagePath: 'assets/images/execution/villa.png',)
+                      imagePath: 'assets/images/execution/pre_construction_phase.png',)
                       
                   ),
                   InkWell(
                     onTap:(){
                       if (globals.accessToken=='') {
+                        Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                         return;
                       }else{
                       Navigator.push(
@@ -84,7 +93,7 @@ class  ProjectState extends State <Project> {
                     child: const ImageCard(
                       title: 'Execution phase',
                       description: 'The stage of a project where the plans are put into action and the project is carried out.',
-                      imagePath: 'assets/images/execution/bungalow.png',)
+                      imagePath: 'assets/images/execution/execution_phase.png',)
                       
                   ),
                   

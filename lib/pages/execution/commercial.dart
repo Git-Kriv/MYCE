@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:kriv/pages/execution/commercial_warehouse.dart';
 import 'package:kriv/pages/execution/commerical_factory.dart';
+import 'package:kriv/pages/login/login.dart';
 import 'package:kriv/utilities/commercial_bloc.dart';
 import 'package:kriv/utilities/global.dart';
 
@@ -45,6 +46,10 @@ class CommercialState extends State<Commercial> {
                   GestureDetector(
                       onTap: () {
                         if (globals.accessToken == '') {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                           return;
                         } else {
                           Navigator.push(
@@ -62,11 +67,15 @@ class CommercialState extends State<Commercial> {
                         title: 'Factory Structure',
                         description:
                             'The overall layout and organization of a manufacturing facility, including buildings, equipment, and workflow.',
-                        imagePath: 'assets/images/execution/villa.png',
+                        imagePath: 'assets/images/execution/factory_structure.png',
                       )),
                   GestureDetector(
                       onTap: () {
                         if (globals.accessToken == '') {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const LoginPage()));
                           return;
                         } else {
                           Navigator.push(
@@ -84,7 +93,7 @@ class CommercialState extends State<Commercial> {
                         title: 'Warehouses',
                         description:
                             'Large buildings used for storing goods or merchandise, typically used in logistics and supply chain operations.',
-                        imagePath: 'assets/images/execution/bungalow.png',
+                        imagePath: 'assets/images/execution/warehouse.png',
                       )),
                 ],
               ),
